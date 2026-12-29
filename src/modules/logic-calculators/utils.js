@@ -725,9 +725,8 @@ export function convertBase(rawInput, fromBase) {
 }
 
 export function decodeIeee754Bits(uint32Val) {
-  const buf = new ArrayBuffer(4);
-  const view = new DataView(buf);
   const u32 = uint32Val >>> 0;
+  const view = new DataView(new ArrayBuffer(4));
   view.setUint32(0, u32, false);
 
   const floatVal = view.getFloat32(0, false);
@@ -735,38 +734,45 @@ export function decodeIeee754Bits(uint32Val) {
   const signBit = Number(bin32[0]);
   const expBits = bin32.slice(1, 9);
   const mantBits = bin32.slice(9);
-  const expRaw = parseInt(expBits, 2);
-  const mantRaw = parseInt(mantBits, 2);
+  const expRaw = Number.parseInt(expBits, 2);
+  const mantRaw = Number.parseInt(mantBits, 2);
+  const trimmedMant = mantBits.replace(/0+$/, '') || '0';
 
-  let classification = 'Normalized';
-  let unbiasedExp = expRaw - 127;
-  let decimalDisplay = '';
-  let formula = '';
+  let classification;
+  let unbiasedExp;
+  let decimalDisplay;
+  let formula;
 
   if (expRaw === 0 && mantRaw === 0) {
     classification = signBit ? 'Negative Zero (-0)' : 'Positive Zero (+0)';
+    unbiasedExp = -127;
     decimalDisplay = signBit ? '-0' : '0';
     formula = `(-1)^${signBit} × 0`;
   } else if (expRaw === 0) {
     classification = 'Subnormal (Denormal)';
     unbiasedExp = -126;
     decimalDisplay = String(floatVal);
-    formula = `(-1)^${signBit} × (0.${mantBits.replace(/0+$/, '') || '0'})₂ × 2^(-126)`;
+    formula = `(-1)^${signBit} × (0.${trimmedMant})₂ × 2^(-126)`;
   } else if (expRaw === 255 && mantRaw === 0) {
     classification = signBit ? 'Negative Infinity' : 'Positive Infinity';
+    unbiasedExp = 128;
     decimalDisplay = signBit ? '-Infinity' : '+Infinity';
     formula = 'Exponent all 1s, mantissa all 0s';
   } else if (expRaw === 255) {
     classification = 'NaN (Not a Number)';
+    unbiasedExp = 128;
     decimalDisplay = 'NaN';
     formula = 'Exponent all 1s, non-zero mantissa';
   } else {
+    const absFloat = Math.abs(floatVal);
+    classification = 'Normalized';
+    unbiasedExp = expRaw - 127;
     decimalDisplay = Object.is(floatVal, -0)
       ? '-0'
-      : Math.abs(floatVal) >= 1e7 || (Math.abs(floatVal) > 0 && Math.abs(floatVal) < 1e-4)
-      ? floatVal.toExponential(6)
-      : String(Number(floatVal.toPrecision(7)));
-    formula = `(-1)^${signBit} × (1.${mantBits.replace(/0+$/, '') || '0'})₂ × 2^(${expRaw} − 127 = ${unbiasedExp})`;
+      : absFloat >= 1e7 || (absFloat > 0 && absFloat < 1e-4)
+        ? floatVal.toExponential(6)
+        : String(Number(floatVal.toPrecision(7)));
+    formula = `(-1)^${signBit} × (1.${trimmedMant})₂ × 2^(${expRaw} − 127 = ${unbiasedExp})`;
   }
 
   return {

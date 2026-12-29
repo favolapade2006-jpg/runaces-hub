@@ -29,6 +29,9 @@ import CaRescue from './modules/ca-rescue';
 import LogicCalculators from './modules/logic-calculators';
 import PinChecker from './modules/pin-checker';
 import IcPinouts from './modules/ic-pinouts';
+import LabMath from './modules/lab-math';
+import ErrorDecoder from './modules/error-decoder';
+import ComponentFinder from './modules/component-finder';
 
 const THEME_STORAGE_KEY = 'compeng_theme_v1';
 
@@ -48,6 +51,9 @@ const MODULE_COMPONENTS = {
   'logic-calculators': LogicCalculators,
   'pin-checker': PinChecker,
   'ic-pinouts': IcPinouts,
+  'lab-math': LabMath,
+  'error-decoder': ErrorDecoder,
+  'component-finder': ComponentFinder,
 };
 
 const ICON_MAP = {
@@ -206,12 +212,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#f4f7fb] dark:bg-[#060913] bg-blueprint text-slate-900 dark:text-slate-100 flex relative overflow-x-hidden transition-colors duration-200">
-      {/* Ambient background glow blobs */}
       <div className="pointer-events-none fixed -top-40 left-1/4 w-[28rem] h-[28rem] rounded-full bg-cyan-400/15 dark:bg-cyan-500/10 blur-3xl animate-float-slow" />
       <div className="pointer-events-none fixed top-1/3 -right-32 w-[26rem] h-[26rem] rounded-full bg-violet-400/12 dark:bg-violet-500/10 blur-3xl animate-float-slow" />
       <div className="pointer-events-none fixed -bottom-32 left-1/3 w-[24rem] h-[24rem] rounded-full bg-emerald-400/12 dark:bg-emerald-500/10 blur-3xl" />
 
-      {/* Mobile backdrop */}
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
@@ -219,7 +223,6 @@ export default function App() {
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-30 w-68 bg-white/90 dark:bg-slate-950/90 backdrop-blur-xl border-r border-slate-200/90 dark:border-slate-800/80 transform transition-transform duration-200 flex flex-col lg:translate-x-0 lg:static shadow-xl lg:shadow-none ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
@@ -242,7 +245,7 @@ export default function App() {
                 </span>
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Departmental Portal
+                Engineering Toolkit
               </div>
             </div>
           </button>
@@ -271,7 +274,7 @@ export default function App() {
           </button>
 
           <div className="pt-4 pb-1.5 px-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            <span>Phase 1 Modules</span>
+            <span>Tools &amp; Modules</span>
             <span className="text-emerald-600 dark:text-emerald-400">
               {liveCount}/{modules.length}
             </span>
@@ -313,15 +316,14 @@ export default function App() {
           })}
         </nav>
 
-        {/* Bottom sidebar mini promo */}
         <div className="p-3 border-t border-slate-200/90 dark:border-slate-800/80">
           <div className="rounded-xl p-3.5 bg-gradient-to-br from-indigo-50 via-white to-emerald-50 border border-indigo-200/80 dark:from-indigo-950/90 dark:via-slate-900 dark:to-emerald-950/60 dark:border-indigo-500/25">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
               <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-300" />
-              <span>Built for CompEng</span>
+              <span>Built for Makers &amp; Labs</span>
             </div>
             <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-              Open-source modular workspace. Zero backend needed for Phase 1 tools.
+              Open-source modular workspace. Runs locally in your browser.
             </p>
             <div className="mt-2.5 h-1.5 rounded-full bg-slate-200 dark:bg-slate-900 overflow-hidden">
               <div
@@ -333,7 +335,6 @@ export default function App() {
         </div>
       </aside>
 
-      {/* Main content area */}
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
         <header className="h-16 sticky top-0 z-20 bg-white/80 dark:bg-slate-950/75 backdrop-blur-xl border-b border-slate-200/90 dark:border-slate-800/80 px-4 lg:px-8 flex items-center justify-between gap-3">
           <button
@@ -382,7 +383,7 @@ export default function App() {
 
             <span className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-gradient-to-r dark:from-emerald-500/15 dark:to-cyan-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
               <Zap className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>v1.0 Alpha</span>
+              <span>v1.0 Live</span>
             </span>
           </div>
         </header>
@@ -390,7 +391,6 @@ export default function App() {
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
           {activeId === 'home' ? (
             <div className="space-y-8 animate-fade-up">
-              {/* Hero Banner */}
               <section className="relative overflow-hidden rounded-3xl border border-slate-200/90 dark:border-slate-700/60 bg-gradient-to-br from-white via-sky-50/90 to-indigo-50/85 dark:from-slate-900/95 dark:via-indigo-950/60 dark:to-slate-900/95 p-6 sm:p-8 lg:p-10 shadow-xl shadow-slate-200/60 dark:shadow-2xl dark:shadow-black/40">
                 <div className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full bg-cyan-400/20 dark:bg-cyan-500/20 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-24 left-10 w-72 h-72 rounded-full bg-violet-400/18 dark:bg-violet-500/20 blur-3xl" />
@@ -400,28 +400,28 @@ export default function App() {
                   <div className="lg:col-span-7 space-y-5">
                     <div className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-400/30">
                       <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-300" />
-                      <span>Department of Computer Engineering</span>
+                      <span>Computer Engineering &amp; Embedded Lab Hub</span>
                     </div>
 
                     <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-slate-900 dark:text-white">
                       Build smarter.{' '}
                       <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-cyan-600 to-violet-600 dark:from-emerald-300 dark:via-cyan-300 dark:to-violet-400">
-                        Ace every lab & grade.
+                        Ace every lab &amp; grade.
                       </span>
                     </h1>
 
                     <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed">
-                      One fast hub for 5.0 CGPA simulation, exam rescue targets, digital logic solvers, pin-conflict safety checks, error decoders, and fair component pricing.
+                      One fast hub for pin-conflict checks, IC pinouts, resistor and 555 lab math, GCC/Proteus/KiCad/Vivado error decoding, local parts pricing, and CGPA planning.
                     </p>
 
                     <div className="flex flex-wrap gap-3 pt-1">
                       <button
                         type="button"
-                        onClick={() => selectView('cgpa-simulator')}
+                        onClick={() => selectView('pin-checker')}
                         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white dark:text-slate-950 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 dark:from-emerald-400 dark:via-teal-300 dark:to-cyan-400 hover:brightness-105 dark:hover:brightness-110 shadow-lg shadow-emerald-500/25 transition active:scale-95"
                       >
                         <Rocket className="w-4 h-4" />
-                        <span>Launch CGPA Simulator</span>
+                        <span>Launch Pin Checker</span>
                         <ChevronRight className="w-4 h-4" />
                       </button>
 
@@ -440,12 +440,11 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Right Stats Card */}
                   <div className="lg:col-span-5">
                     <div className="rounded-2xl bg-white/85 dark:bg-slate-950/75 backdrop-blur-md border border-slate-200/90 dark:border-slate-700/70 p-5 space-y-4 shadow-sm">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          Phase 1 Rollout
+                          Tool Suite
                         </span>
                         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-300">
                           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -456,7 +455,7 @@ export default function App() {
                       <div>
                         <div className="flex justify-between text-xs mb-1.5">
                           <span className="text-slate-600 dark:text-slate-300">
-                            Launch Readiness
+                            Suite Coverage
                           </span>
                           <span className="font-mono font-semibold text-cyan-600 dark:text-cyan-300">
                             {progressPercent}%
@@ -481,7 +480,7 @@ export default function App() {
                         </div>
                         <div className="rounded-xl bg-cyan-50 border border-cyan-200/80 dark:bg-cyan-500/10 dark:border-cyan-500/20 p-3 text-center">
                           <div className="text-lg font-bold text-cyan-700 dark:text-cyan-300 tabular-nums">
-                            7
+                            {modules.length}
                           </div>
                           <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                             Core Tools
@@ -501,7 +500,6 @@ export default function App() {
                 </div>
               </section>
 
-              {/* Category Filter Bar */}
               <section id="modules-grid" className="space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
@@ -534,7 +532,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Cards Grid */}
                 {filteredModules.length === 0 ? (
                   <div className="rounded-2xl bg-white/90 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3 shadow-xs">
                     <p className="text-slate-600 dark:text-slate-300 text-sm">
@@ -563,22 +560,20 @@ export default function App() {
                       const isLive = mod.status === 'live';
 
                       return (
-                        <div
+                        <button
                           key={mod.id}
+                          type="button"
                           onClick={() => selectView(mod.id)}
-                          className={`group relative cursor-pointer overflow-hidden rounded-2xl bg-white/95 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800/90 p-5 flex flex-col justify-between shadow-sm transition-all duration-200 hover:-translate-y-1 ${style.cardHover}`}
+                          className={`group relative text-left cursor-pointer overflow-hidden rounded-2xl bg-white/95 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800/90 p-5 flex flex-col justify-between shadow-sm transition-all duration-200 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 ${style.cardHover}`}
                         >
-                          {/* Top colored accent bar */}
                           <div
                             className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${style.topBar} opacity-85 group-hover:opacity-100 transition`}
                           />
-
-                          {/* Hover glow corner */}
                           <div
                             className={`pointer-events-none absolute -top-12 -right-12 w-32 h-32 rounded-full ${style.glowOrb} blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300`}
                           />
 
-                          <div className="relative space-y-4">
+                          <div className="relative space-y-4 w-full">
                             <div className="flex items-start justify-between gap-3">
                               <div
                                 className={`w-12 h-12 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-105 ${style.iconBox}`}
@@ -621,7 +616,6 @@ export default function App() {
                               </p>
                             </div>
 
-                            {/* Mini feature tags */}
                             <div className="flex flex-wrap gap-1.5">
                               {mod.highlights.map((item) => (
                                 <span
@@ -634,7 +628,7 @@ export default function App() {
                             </div>
                           </div>
 
-                          <div className="relative mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-semibold">
+                          <div className="relative w-full mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-semibold">
                             <span className={`flex items-center gap-1 transition ${style.cta}`}>
                               <span>{isLive ? 'Open Tool' : 'Preview Module'}</span>
                               <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -645,7 +639,7 @@ export default function App() {
                               </span>
                             )}
                           </div>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -717,11 +711,11 @@ export default function App() {
                   <div className="pt-2 flex flex-wrap gap-3">
                     <button
                       type="button"
-                      onClick={() => selectView('cgpa-simulator')}
+                      onClick={() => selectView('pin-checker')}
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-emerald-500 to-cyan-500 dark:from-emerald-400 dark:to-cyan-400 text-white dark:text-slate-950 hover:brightness-105 dark:hover:brightness-110 shadow-md shadow-emerald-500/20 transition"
                     >
                       <Rocket className="w-4 h-4" />
-                      <span>Try Live CGPA Simulator</span>
+                      <span>Try Live Pin Checker</span>
                     </button>
                     <button
                       type="button"

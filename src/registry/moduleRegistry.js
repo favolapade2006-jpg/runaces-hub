@@ -11,7 +11,8 @@ export const modules = [
     title: 'Smart CGPA & Prerequisite Analyzer',
     shortTitle: 'CGPA Simulator',
     category: 'Academics & Grades',
-    description: 'Pre-loaded 100L–500L curriculum calculator, target First-Class solver, and prerequisite risk tree.',
+    description:
+      'Pre-loaded 100L–500L curriculum calculator, target First-Class solver, and prerequisite risk tree.',
     status: 'live',
     icon: 'graduation-cap',
     accent: 'emerald',
@@ -23,7 +24,8 @@ export const modules = [
     title: 'Mid-Semester CA-to-Exam Rescue',
     shortTitle: 'CA Rescue',
     category: 'Academics & Grades',
-    description: 'Calculate the exact exam score needed per course based on your current CA score and risk ranking.',
+    description:
+      'Calculate the exact exam score needed per course based on your current CA score and risk ranking.',
     status: 'live',
     icon: 'target',
     accent: 'teal',
@@ -35,7 +37,8 @@ export const modules = [
     title: 'Digital Logic, Base & Circuit Tools',
     shortTitle: 'Lab Calculators',
     category: 'Engineering & Labs',
-    description: 'Truth table generator, K-Map simplifier, Base/IEEE-754 converter, and IPv4 subnet solver.',
+    description:
+      'Truth table generator, K-Map simplifier, Base/IEEE-754 converter, and IPv4 subnet solver.',
     status: 'live',
     icon: 'calculator',
     accent: 'cyan',
@@ -47,7 +50,8 @@ export const modules = [
     title: 'Pre-Lab Pin-Conflict & Voltage Checker',
     shortTitle: 'Pin Checker',
     category: 'Engineering & Labs',
-    description: 'Detect 5V/3.3V hazards, I2C address collisions, and pin conflicts before plugging in a wire.',
+    description:
+      'Detect 5V/3.3V hazards, I2C address collisions, and pin conflicts before plugging in a wire.',
     status: 'live',
     icon: 'shield-alert',
     accent: 'violet',
@@ -59,7 +63,8 @@ export const modules = [
     title: 'IC Pinout & Chip Safety Reference',
     shortTitle: 'IC Pinouts',
     category: 'Engineering & Labs',
-    description: 'Interactive pinouts and VCC/GND warnings for 555 timers, logic ICs, ESP32, and regulators.',
+    description:
+      'Interactive pinouts and VCC/GND warnings for 555 timers, logic ICs, ESP32, and regulators.',
     status: 'live',
     icon: 'cpu',
     accent: 'blue',
@@ -67,15 +72,29 @@ export const modules = [
     highlights: ['555 Timer', '74xx Series'],
   },
   {
+    id: 'lab-math',
+    title: 'Lab Math & Bias Helpers',
+    shortTitle: 'Lab Math',
+    category: 'Engineering & Labs',
+    description:
+      'Voltage divider ADC protection, E24 LED resistor power checks, decoupling notes, and NE555 timer math.',
+    status: 'live',
+    icon: 'calculator',
+    accent: 'cyan',
+    badge: 'New',
+    highlights: ['Dividers', 'E24 LED', '555 Timer'],
+  },
+  {
     id: 'error-decoder',
     title: 'Compiler, Proteus, KiCad & Verilog Decoder',
     shortTitle: 'Error Decoder',
     category: 'Engineering & Labs',
-    description: 'Plain-English fixes for cryptic GCC, Proteus, KiCad ERC, and Vivado synthesis errors.',
-    status: 'coming-soon',
+    description:
+      'Plain-English fixes for cryptic GCC, Proteus, KiCad ERC, Vivado synthesis, and MCU errors.',
+    status: 'live',
     icon: 'terminal',
     accent: 'rose',
-    badge: 'Next Up',
+    badge: 'New',
     highlights: ['GCC', 'KiCad', 'Vivado'],
   },
   {
@@ -83,11 +102,12 @@ export const modules = [
     title: 'Local Component Price & Equivalent Finder',
     shortTitle: 'Parts & Prices',
     category: 'Money & Hardware',
-    description: 'Find drop-in pin-compatible replacements and check fair market prices before buying parts.',
-    status: 'coming-soon',
+    description:
+      'Find drop-in pin-compatible replacements and check fair market prices before buying parts.',
+    status: 'live',
     icon: 'tag',
     accent: 'amber',
-    badge: 'Savings',
+    badge: 'New',
     highlights: ['Drop-In Swaps', 'Price Guide'],
   },
 ];
