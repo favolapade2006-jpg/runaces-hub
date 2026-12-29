@@ -1,0 +1,151 @@
+{
+  "department": "Computer Engineering",
+  "scale": 5.0,
+  "note": "Sample 100L–500L B.Eng. Computer Engineering curriculum. Update course codes, units, and prerequisites in src/data/curriculum.json to match your university handbook.",
+  "semesters": [
+    {
+      "id": "100L-1",
+      "level": "100L",
+      "semester": 1,
+      "title": "100 Level — First Semester",
+      "courses": [
+        { "code": "MTH 101", "title": "Elementary Mathematics I", "units": 3, "prerequisites": [] },
+        { "code": "PHY 101", "title": "General Physics I (Mechanics)", "units": 3, "prerequisites": [] },
+        { "code": "PHY 107", "title": "General Practical Physics I", "units": 1, "prerequisites": [] },
+        { "code": "CHM 101", "title": "General Chemistry I", "units": 3, "prerequisites": [] },
+        { "code": "COS 101", "title": "Introduction to Computing Sciences", "units": 3, "prerequisites": [] },
+        { "code": "GST 111", "title": "Communication in English", "units": 2, "prerequisites": [] },
+        { "code": "GET 101", "title": "Engineer in Society", "units": 1, "prerequisites": [] },
+        { "code": "MEE 101", "title": "Engineering Drawing I", "units": 2, "prerequisites": [] }
+      ]
+    },
+    {
+      "id": "100L-2",
+      "level": "100L",
+      "semester": 2,
+      "title": "100 Level — Second Semester",
+      "courses": [
+        { "code": "MTH 102", "title": "Elementary Mathematics II", "units": 3, "prerequisites": ["MTH 101"] },
+        { "code": "PHY 102", "title": "General Physics II (Electricity & Magnetism)", "units": 3, "prerequisites": ["PHY 101"] },
+        { "code": "PHY 108", "title": "General Practical Physics II", "units": 1, "prerequisites": ["PHY 107"] },
+        { "code": "COS 102", "title": "Problem Solving & Programming Fundamentals", "units": 3, "prerequisites": ["COS 101"] },
+        { "code": "STA 111", "title": "Descriptive Statistics", "units": 3, "prerequisites": [] },
+        { "code": "GST 112", "title": "Nigerian Peoples and Culture", "units": 2, "prerequisites": [] },
+        { "code": "GET 102", "title": "Engineering Graphics & Solid Modelling", "units": 2, "prerequisites": ["MEE 101"] },
+        { "code": "MEE 102", "title": "Workshop Practice I", "units": 2, "prerequisites": [] }
+      ]
+    },
+    {
+      "id": "200L-1",
+      "level": "200L",
+      "semester": 1,
+      "title": "200 Level — First Semester",
+      "courses": [
+        { "code": "MTH 201", "title": "Mathematical Methods I", "units": 3, "prerequisites": ["MTH 102"] },
+        { "code": "EEE 201", "title": "Circuit Theory I", "units": 3, "prerequisites": ["PHY 102", "MTH 102"] },
+        { "code": "EEE 203", "title": "Electrical Engineering Lab I", "units": 1, "prerequisites": ["PHY 108"] },
+        { "code": "CPE 201", "title": "Fundamentals of Digital Logic", "units": 3, "prerequisites": ["COS 101"] },
+        { "code": "CPE 203", "title": "Structured Programming in C/C++", "units": 3, "prerequisites": ["COS 102"] },
+        { "code": "GET 201", "title": "Applied Mechanics", "units": 3, "prerequisites": ["PHY 101"] },
+        { "code": "ENT 211", "title": "Entrepreneurship and Innovation", "units": 2, "prerequisites": [] },
+        { "code": "MEE 203", "title": "Engineering Thermodynamics", "units": 2, "prerequisites": ["CHM 101"] }
+      ]
+    },
+    {
+      "id": "200L-2",
+      "level": "200L",
+      "semester": 2,
+      "title": "200 Level — Second Semester",
+      "courses": [
+        { "code": "MTH 202", "title": "Elementary Differential Equations", "units": 3, "prerequisites": ["MTH 201"] },
+        { "code": "EEE 202", "title": "Circuit Theory II", "units": 3, "prerequisites": ["EEE 201"] },
+        { "code": "EEE 204", "title": "Electrical Engineering Lab II", "units": 1, "prerequisites": ["EEE 203"] },
+        { "code": "CPE 202", "title": "Digital System Design & Lab", "units": 3, "prerequisites": ["CPE 201"] },
+        { "code": "CPE 204", "title": "Object-Oriented Programming", "units": 3, "prerequisites": ["CPE 203"] },
+        { "code": "GET 204", "title": "Numerical Methods & Engineering Computing", "units": 2, "prerequisites": ["MTH 201", "CPE 203"] },
+        { "code": "STA 201", "title": "Probability & Engineering Statistics", "units": 2, "prerequisites": ["STA 111", "MTH 102"] },
+        { "code": "GST 212", "title": "Philosophy, Logic and Human Existence", "units": 2, "prerequisites": [] }
+      ]
+    },
+    {
+      "id": "300L-1",
+      "level": "300L",
+      "semester": 1,
+      "title": "300 Level — First Semester",
+      "courses": [
+        { "code": "CPE 301", "title": "Analogue Electronic Circuits", "units": 3, "prerequisites": ["EEE 202"] },
+        { "code": "CPE 303", "title": "Data Structures and Algorithms", "units": 3, "prerequisites": ["CPE 204"] },
+        { "code": "CPE 305", "title": "Signals and Linear Systems", "units": 3, "prerequisites": ["MTH 202", "EEE 202"] },
+        { "code": "CPE 307", "title": "Computer Architecture & Organization I", "units": 3, "prerequisites": ["CPE 202"] },
+        { "code": "CPE 309", "title": "Computer Engineering Lab I", "units": 2, "prerequisites": ["EEE 204", "CPE 202"] },
+        { "code": "EEE 301", "title": "Electromagnetic Fields and Waves", "units": 3, "prerequisites": ["MTH 201", "PHY 102"] },
+        { "code": "GET 301", "title": "Engineering Mathematics III", "units": 2, "prerequisites": ["MTH 202"] }
+      ]
+    },
+    {
+      "id": "300L-2",
+      "level": "300L",
+      "semester": 2,
+      "title": "300 Level — Second Semester",
+      "courses": [
+        { "code": "CPE 302", "title": "Microprocessors & Assembly Language", "units": 3, "prerequisites": ["CPE 307"] },
+        { "code": "CPE 304", "title": "Operating Systems", "units": 3, "prerequisites": ["CPE 303", "CPE 307"] },
+        { "code": "CPE 306", "title": "Computer Networks & Data Communications", "units": 3, "prerequisites": ["CPE 305"] },
+        { "code": "CPE 308", "title": "Control Systems Engineering", "units": 3, "prerequisites": ["CPE 305"] },
+        { "code": "CPE 310", "title": "Hardware Description Languages (Verilog/VHDL)", "units": 2, "prerequisites": ["CPE 202"] },
+        { "code": "CPE 312", "title": "Computer Engineering Lab II", "units": 2, "prerequisites": ["CPE 309"] },
+        { "code": "GET 302", "title": "Engineering Management & Technical Writing", "units": 3, "prerequisites": [] }
+      ]
+    },
+    {
+      "id": "400L-1",
+      "level": "400L",
+      "semester": 1,
+      "title": "400 Level — First Semester",
+      "courses": [
+        { "code": "CPE 401", "title": "Digital Electronics & IC Design", "units": 3, "prerequisites": ["CPE 301", "CPE 202"] },
+        { "code": "CPE 403", "title": "Digital Signal Processing", "units": 3, "prerequisites": ["CPE 305"] },
+        { "code": "CPE 405", "title": "Software Engineering", "units": 3, "prerequisites": ["CPE 303"] },
+        { "code": "CPE 407", "title": "Embedded Systems Design", "units": 3, "prerequisites": ["CPE 302", "CPE 310"] },
+        { "code": "CPE 409", "title": "Database Systems & Architecture", "units": 3, "prerequisites": ["CPE 303"] },
+        { "code": "CPE 411", "title": "Network Security & Cryptography", "units": 3, "prerequisites": ["CPE 306"] }
+      ]
+    },
+    {
+      "id": "400L-2",
+      "level": "400L",
+      "semester": 2,
+      "title": "400 Level — Second Semester (SIWES)",
+      "courses": [
+        { "code": "CPE 499", "title": "Industrial Training (SIWES)", "units": 6, "prerequisites": [] }
+      ]
+    },
+    {
+      "id": "500L-1",
+      "level": "500L",
+      "semester": 1,
+      "title": "500 Level — First Semester",
+      "courses": [
+        { "code": "CPE 501", "title": "Computer Architecture II & Parallel Systems", "units": 3, "prerequisites": ["CPE 307", "CPE 304"] },
+        { "code": "CPE 503", "title": "VLSI & FPGA System Design", "units": 3, "prerequisites": ["CPE 401", "CPE 310"] },
+        { "code": "CPE 505", "title": "Artificial Intelligence & Machine Learning", "units": 3, "prerequisites": ["CPE 303", "STA 201"] },
+        { "code": "CPE 507", "title": "Distributed & Cloud Computing", "units": 3, "prerequisites": ["CPE 304", "CPE 306"] },
+        { "code": "CPE 509", "title": "Engineering Law, Ethics & Economics", "units": 2, "prerequisites": ["GET 302"] },
+        { "code": "CPE 597", "title": "Final Year Project I", "units": 3, "prerequisites": ["CPE 407", "CPE 405"] }
+      ]
+    },
+    {
+      "id": "500L-2",
+      "level": "500L",
+      "semester": 2,
+      "title": "500 Level — Second Semester",
+      "courses": [
+        { "code": "CPE 502", "title": "Robotics & Cyber-Physical Systems", "units": 3, "prerequisites": ["CPE 407", "CPE 308"] },
+        { "code": "CPE 504", "title": "Real-Time & IoT Systems", "units": 3, "prerequisites": ["CPE 407", "CPE 306"] },
+        { "code": "CPE 506", "title": "Cybersecurity & Hardware Security", "units": 3, "prerequisites": ["CPE 411", "CPE 503"] },
+        { "code": "CPE 508", "title": "Computer Engineering Elective", "units": 3, "prerequisites": [] },
+        { "code": "CPE 598", "title": "Final Year Project II", "units": 3, "prerequisites": ["CPE 597"] }
+      ]
+    }
+  ]
+}
