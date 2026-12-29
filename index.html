@@ -4,17 +4,27 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>compeng-dept-portal</title>
+    <title>CompEng Hub — Hardware, Debug &amp; Engineering Toolkit</title>
+    <meta
+      name="description"
+      content="Free offline-ready toolkit for pin-conflict checks, IC pinouts, resistor/555 lab math, GCC/Proteus/KiCad/Vivado error decoding, and local component pricing."
+    />
+    <meta property="og:title" content="CompEng Hub — Hardware, Debug &amp; Engineering Toolkit" />
+    <meta
+      property="og:description"
+      content="Interactive pin checker, IC pinouts, lab math, 61-error decoder, and parts price guide."
+    />
+    <meta property="og:type" content="website" />
     <script>
-  try {
-    const saved = localStorage.getItem('compeng_theme_v1');
-    const theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    document.documentElement.style.colorScheme = theme;
-  } catch {
-    document.documentElement.classList.add('dark');
-  }
-</script>
+      try {
+        const saved = localStorage.getItem('compeng_theme_v1');
+        const theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.style.colorScheme = theme;
+      } catch {
+        document.documentElement.classList.add('dark');
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

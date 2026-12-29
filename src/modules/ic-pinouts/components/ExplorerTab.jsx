@@ -1,315 +1,458 @@
-import { useState, useMemo, useEffect } from 'react';
-import { Search, Star, AlertTriangle, Info, Table } from 'lucide-react';
-import { IC_CATALOG, IC_CATEGORIES, PIN_TYPE_STYLES } from '../data';
+import { useState, useMemo } from 'react';
+import {
+  Search,
+  AlertTriangle,
+  Info,
+  Cpu,
+  Zap,
+  TableProperties,
+} from 'lucide-react';
 import IcDiagramSvg from './IcDiagramSvg';
+import { MCU_FAMILIES } from '../mcuData';
 
-const FAV_KEY = 'compeng_ic_favs_v1';
-
-function loadFavs() {
-  try {
-    const raw = localStorage.getItem(FAV_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr : [];
-  } catch {
-    return [];
-  }
-}
-
-function useIsDarkMode() {
-  const [isDark, setIsDark] = useState(() =>
-    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
-  );
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const observer = new MutationObserver(() => {
-      setIsDark(root.classList.contains('dark'));
-    });
-    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
-    return () => observer.disconnect();
-  }, []);
-
-  return isDark;
-}
-
-export default function ExplorerTab() {
-  const isDark = useIsDarkMode();
-  const [category, setCategory] = useState('all');
-  const [query, setQuery] = useState('');
-  const [onlyFavs, setOnlyFavs] = useState(false);
-  const [favs, setFavs] = useState(loadFavs);
-  const [selectedId, setSelectedId] = useState('74ls76');
-  const [selectedPinNum, setSelectedPinNum] = useState(5);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(FAV_KEY, JSON.stringify(favs));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [favs]);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return IC_CATALOG.filter((ic) => {
-      if (onlyFavs && !favs.includes(ic.id)) return false;
-      if (category !== 'all' && ic.category !== category) return false;
-      if (!q) return true;
-      return (
-        ic.partNumber.toLowerCase().includes(q) ||
-        ic.title.toLowerCase().includes(q) ||
-        ic.keywords.toLowerCase().includes(q) ||
-        ic.packageName.toLowerCase().includes(q)
-      );
-    });
-  }, [category, query, onlyFavs, favs]);
-
-  const activeIc =
-    IC_CATALOG.find((ic) => ic.id === selectedId) || filtered[0] || IC_CATALOG[0];
-
-  const activePin =
-    activeIc.pins.find((p) => p.num === selectedPinNum) || activeIc.pins[0];
-
-  function handleSelectIc(ic) {
-    setSelectedId(ic.id);
-    setSelectedPinNum(ic.pins[0].num);
-  }
-
-  function toggleFav(id) {
-    setFavs((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+function getAllPins(ic) {
+  if (ic.package === 'HEADER_BANK' && ic.banks) {
+    return ic.banks.flatMap((bank) =>
+      bank.pins.map((p) => ({ ...p, bankLabel: bank.label }))
     );
   }
+  if (ic.package === 'BOARD') {
+    return [
+      ...(ic.leftPins || []).map((p) => ({ ...p, bankLabel: 'Left Header' })),
+      ...(ic.rightPins || []).map((p) => ({ ...p, bankLabel: 'Right Header' })),
+    ];
+  }
+  return (ic.pins || []).map((p) => ({ ...p, bankLabel: ic.package }));
+}
 
-  const activePinStyle = PIN_TYPE_STYLES[activePin.type] || PIN_TYPE_STYLES.nc;
+function matchesFilters(ic, category, family, rawQuery) {
+  if (category !== 'All' && ic.category !== category) return false;
+  if (
+    category === 'Microcontrollers' &&
+    family !== 'All' &&
+    ic.family !== family
+  ) {
+    return false;
+  }
+
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+
+  const keywords = Array.isArray(ic.keywords)
+    ? ic.keywords.join(' ')
+    : ic.keywords || '';
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-      {/* Left Sidebar: Search & IC Picker */}
-      <div className="xl:col-span-4 rounded-2xl bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 p-4 shadow-sm flex flex-col gap-3">
+    (ic.name || '').toLowerCase().includes(q) ||
+    (ic.subtitle || '').toLowerCase().includes(q) ||
+    (ic.family || '').toLowerCase().includes(q) ||
+    (ic.summary || '').toLowerCase().includes(q) ||
+    keywords.toLowerCase().includes(q)
+  );
+}
+
+export default function ExplorerTab({ catalog }) {
+  const categories = useMemo(() => {
+    const set = new Set(catalog.map((c) => c.category));
+    return ['All', ...Array.from(set)];
+  }, [catalog]);
+
+  const [query, setQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Microcontrollers');
+  const [selectedFamily, setSelectedFamily] = useState('All');
+  const [selectedId, setSelectedId] = useState(
+    () =>
+      catalog.find((c) => c.id === 'stm32h753zi')?.id ||
+      catalog[0]?.id
+  );
+  const [selectedPin, setSelectedPin] = useState(null);
+  const [pinFilter, setPinFilter] = useState('');
+
+  const filteredCatalog = useMemo(
+    () =>
+      catalog.filter((ic) =>
+        matchesFilters(ic, selectedCategory, selectedFamily, query)
+      ),
+    [catalog, query, selectedCategory, selectedFamily]
+  );
+
+  const activeIc =
+    filteredCatalog.find((c) => c.id === selectedId) ||
+    filteredCatalog[0] ||
+    catalog.find((c) => c.id === selectedId) ||
+    catalog[0];
+
+  const allPins = useMemo(
+    () => (activeIc ? getAllPins(activeIc) : []),
+    [activeIc]
+  );
+
+  const filteredPins = useMemo(() => {
+    const q = pinFilter.trim().toLowerCase();
+    if (!q) return allPins;
+    return allPins.filter(
+      (p) =>
+        String(p.pin).toLowerCase().includes(q) ||
+        p.name.toLowerCase().includes(q) ||
+        (p.role || '').toLowerCase().includes(q) ||
+        (p.bankLabel || '').toLowerCase().includes(q)
+    );
+  }, [allPins, pinFilter]);
+
+  const handleSelectIc = (id) => {
+    setSelectedId(id);
+    setSelectedPin(null);
+    setPinFilter('');
+  };
+
+  const handleCategoryChange = (cat) => {
+    setSelectedCategory(cat);
+    setSelectedFamily('All');
+    const firstMatch = catalog.find((ic) =>
+      matchesFilters(ic, cat, 'All', query)
+    );
+    if (firstMatch && firstMatch.id !== selectedId) {
+      setSelectedId(firstMatch.id);
+      setSelectedPin(null);
+      setPinFilter('');
+    }
+  };
+
+  const handleFamilyChange = (fam) => {
+    setSelectedFamily(fam);
+    const firstMatch = catalog.find((ic) =>
+      matchesFilters(ic, selectedCategory, fam, query)
+    );
+    if (firstMatch && firstMatch.id !== selectedId) {
+      setSelectedId(firstMatch.id);
+      setSelectedPin(null);
+      setPinFilter('');
+    }
+  };
+
+  if (!activeIc) return null;
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-[310px_1fr] gap-5">
+      {/* Left Sidebar: Search, Category, MCU Family, Part List */}
+      <aside className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-4 flex flex-col gap-3 h-fit">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search 74LS47, 555, LM317, NAND..."
-            className="w-full text-xs rounded-xl pl-8 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-[#182B49] dark:text-white focus:outline-none focus:border-amber-500"
+            placeholder="Search STM32, ESP32, 7400, 555..."
+            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#182B49] dark:focus:ring-sky-400"
           />
         </div>
 
+        {/* Category Pills */}
         <div className="flex flex-wrap gap-1.5">
-          {IC_CATEGORIES.map((c) => (
+          {categories.map((cat) => (
             <button
-              key={c.id}
+              key={cat}
               type="button"
-              onClick={() => setCategory(c.id)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
-                category === c.id
-                  ? 'bg-[#182B49] text-white border-[#182B49] dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40'
-                  : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-950 dark:text-slate-400 dark:border-slate-800'
+              onClick={() => handleCategoryChange(cat)}
+              className={`px-2.5 py-1 rounded-full text-xs font-semibold transition border ${
+                selectedCategory === cat
+                  ? 'bg-[#182B49] text-white border-[#182B49] dark:bg-sky-500 dark:text-slate-950 dark:border-sky-400'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
               }`}
             >
-              {c.label}
+              {cat}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => setOnlyFavs((v) => !v)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
-              onlyFavs
-                ? 'bg-amber-100 text-amber-900 border-amber-400 dark:bg-amber-500/25 dark:text-amber-200 dark:border-amber-500/50'
-                : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-950 dark:text-slate-400 dark:border-slate-800'
-            }`}
-          >
-            <Star className={`w-3 h-3 ${onlyFavs ? 'fill-current' : ''}`} />
-            Pinned ({favs.length})
-          </button>
         </div>
 
-        <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
-          {filtered.length === 0 ? (
-            <div className="text-xs text-slate-400 py-6 text-center">
-              No matching ICs. Clear search or category filter.
+        {/* MCU Family Sub-Filter */}
+        {selectedCategory === 'Microcontrollers' && (
+          <div className="pt-1 border-t border-slate-200 dark:border-slate-700">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              MCU Family
             </div>
-          ) : (
-            filtered.map((ic) => {
-              const selected = ic.id === activeIc.id;
-              const isFav = favs.includes(ic.id);
-              return (
-                <div
-                  key={ic.id}
-                  className={`rounded-xl border px-3 py-2.5 flex items-start justify-between gap-2 transition cursor-pointer ${
-                    selected
-                      ? 'bg-amber-50/90 border-amber-400 dark:bg-amber-500/15 dark:border-amber-400/60'
-                      : 'bg-slate-50/70 border-slate-200 hover:border-slate-300 dark:bg-slate-950/60 dark:border-slate-800 dark:hover:border-slate-700'
+            <div className="flex flex-wrap gap-1.5">
+              {MCU_FAMILIES.map((fam) => (
+                <button
+                  key={fam}
+                  type="button"
+                  onClick={() => handleFamilyChange(fam)}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition ${
+                    selectedFamily === fam
+                      ? 'bg-sky-100 text-[#182B49] border-sky-400 dark:bg-sky-900/70 dark:text-sky-200 dark:border-sky-500'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
                   }`}
-                  onClick={() => handleSelectIc(ic)}
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-xs font-extrabold text-[#182B49] dark:text-white">
-                        {ic.partNumber}
-                      </span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                        {ic.packageName}
-                      </span>
-                      {ic.nonStandardPower && (
-                        <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-red-100 text-red-700 dark:bg-red-500/25 dark:text-red-300">
-                          Trap
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate mt-0.5">
-                      {ic.title}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleFav(ic.id);
-                    }}
-                    aria-label={isFav ? `Unpin ${ic.partNumber}` : `Pin ${ic.partNumber}`}
-                    className={`p-1 rounded-lg transition shrink-0 ${
-                      isFav
-                        ? 'text-amber-500'
-                        : 'text-slate-300 hover:text-amber-500 dark:text-slate-600'
-                    }`}
-                  >
-                    <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}`} />
-                  </button>
+                  {fam}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Scrollable Part List */}
+        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          Showing {filteredCatalog.length} part{filteredCatalog.length === 1 ? '' : 's'}
+        </div>
+        <div className="max-h-[460px] overflow-y-auto flex flex-col gap-1.5 pr-1">
+          {filteredCatalog.map((ic) => {
+            const active = ic.id === activeIc.id;
+            return (
+              <button
+                key={ic.id}
+                type="button"
+                onClick={() => handleSelectIc(ic.id)}
+                className={`text-left p-2.5 rounded-lg border transition ${
+                  active
+                    ? 'bg-[#182B49] text-white border-[#182B49] dark:bg-sky-600 dark:text-white dark:border-sky-400'
+                    : 'bg-slate-50 text-slate-900 border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700 dark:hover:bg-slate-700'
+                }`}
+              >
+                <div className="text-xs font-bold leading-snug">{ic.name}</div>
+                <div
+                  className={`text-[11px] mt-0.5 flex items-center justify-between gap-2 ${
+                    active ? 'text-sky-200' : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  <span className="truncate">{ic.packageLabel || ic.package}</span>
+                  {ic.family && (
+                    <span className="shrink-0 font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10">
+                      {ic.family}
+                    </span>
+                  )}
                 </div>
-              );
-            })
+              </button>
+            );
+          })}
+          {filteredCatalog.length === 0 && (
+            <div className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
+              No matching ICs or microcontrollers found.
+            </div>
           )}
         </div>
-      </div>
+      </aside>
 
-      {/* Right Main Area: Interactive Pinout Diagram & Details */}
-      <div className="xl:col-span-8 space-y-4">
-        <div className="rounded-2xl bg-white/95 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+      {/* Main Content Area */}
+      <section className="flex flex-col gap-4">
+        {/* Header & Quick Specs Card */}
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-5 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-mono text-xl font-extrabold text-[#182B49] dark:text-white">
-                  {activeIc.partNumber}
+                <h2 className="text-xl font-extrabold text-[#182B49] dark:text-white">
+                  {activeIc.name}
                 </h2>
-                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
-                  {activeIc.packageName}
-                </span>
+                {activeIc.family && (
+                  <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 border border-sky-300 dark:border-sky-700">
+                    {activeIc.family}
+                  </span>
+                )}
               </div>
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mt-0.5">
-                {activeIc.title}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              {activeIc.subtitle && (
+                <p className="text-xs font-semibold text-sky-700 dark:text-sky-300 mt-1">
+                  {activeIc.subtitle}
+                </p>
+              )}
+              <p className="text-sm text-slate-700 dark:text-slate-300 mt-2 leading-relaxed">
                 {activeIc.summary}
               </p>
             </div>
-            <div className="text-[11px] font-mono font-bold px-3 py-1.5 rounded-xl bg-cyan-50 text-cyan-800 border border-cyan-200 dark:bg-cyan-500/12 dark:text-cyan-300 dark:border-cyan-500/35 self-start shrink-0">
-              {activeIc.supply}
-            </div>
           </div>
 
-          {activeIc.gotcha && (
-            <div className="rounded-xl bg-red-50 border border-red-200 dark:bg-red-500/12 dark:border-red-500/35 px-3.5 py-2.5 text-xs text-red-800 dark:text-red-200 flex items-start gap-2 font-semibold">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{activeIc.gotcha}</span>
+          {/* Quick Specs Strip (for MCUs) */}
+          {activeIc.specs && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              {Object.entries({
+                Core: activeIc.specs.core,
+                Clock: activeIc.specs.clock,
+                Flash: activeIc.specs.flash,
+                RAM: activeIc.specs.ram,
+                Logic: activeIc.specs.logic,
+                '5 V Tol': activeIc.specs.tolerance,
+              }).map(([label, val]) => (
+                <div
+                  key={label}
+                  className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    {label}
+                  </div>
+                  <div className="mt-0.5 text-xs font-bold text-[#182B49] dark:text-slate-100 leading-snug">
+                    {val}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
-          {/* Diagram + Pin Inspector */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start pt-1">
-            <div className="lg:col-span-7 rounded-2xl bg-slate-50/90 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 overflow-x-auto">
-              <IcDiagramSvg
-                ic={activeIc}
-                selectedPin={activePin.num}
-                onSelectPin={setSelectedPinNum}
-                isDark={isDark}
+          {/* Warnings */}
+          {activeIc.warnings?.length > 0 && (
+            <div className="p-3.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-200">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>Hardware Traps & Voltage Warnings</span>
+              </div>
+              <ul className="list-disc pl-5 text-xs text-amber-950 dark:text-amber-100 space-y-1">
+                {activeIc.warnings.map((w, i) => (
+                  <li key={i}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Interactive Diagram */}
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-5">
+          <IcDiagramSvg
+            key={activeIc.id}
+            ic={activeIc}
+            selectedPin={selectedPin}
+            onSelectPin={setSelectedPin}
+          />
+
+          {/* Clicked Pin Inspector */}
+          {selectedPin && (
+            <div className="mt-4 p-3.5 rounded-lg bg-[#182B49] text-white dark:bg-sky-950/80 dark:border dark:border-sky-600 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Zap className="w-4 h-4 text-amber-300 shrink-0" />
+                <span className="font-mono text-sm font-extrabold">
+                  Pin {selectedPin.pin}: {selectedPin.name}
+                </span>
+              </div>
+              <span className="text-xs text-sky-100">{selectedPin.role}</span>
+            </div>
+          )}
+
+          {activeIc.usageTip && (
+            <div className="mt-4 flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 bg-sky-50 dark:bg-slate-800/80 border border-sky-200 dark:border-slate-700 rounded-lg p-3">
+              <Info className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+              <span>{activeIc.usageTip}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Truth / Function Table */}
+        {activeIc.truthTable?.headers?.length > 0 &&
+          activeIc.truthTable?.rows?.length > 0 && (
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-5 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#182B49] dark:text-white">
+                <TableProperties className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <span>Truth Table</span>
+              </div>
+
+              <div className="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg max-w-xl">
+                <table className="w-full text-center text-xs border-collapse">
+                  <thead className="bg-[#182B49] text-white dark:bg-slate-800">
+                    <tr>
+                      {activeIc.truthTable.headers.map((header, idx) => (
+                        <th
+                          key={`${header}-${idx}`}
+                          className={`py-2 px-4 font-mono font-semibold border-b border-slate-200 dark:border-slate-700 ${
+                            idx === activeIc.truthTable.headers.length - 1
+                              ? 'bg-sky-900 dark:bg-sky-950/80 text-sky-100'
+                              : ''
+                          }`}
+                        >
+                          {header}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700 font-mono">
+                    {activeIc.truthTable.rows.map((row, rowIdx) => (
+                      <tr
+                        key={rowIdx}
+                        className="odd:bg-white even:bg-slate-50 dark:odd:bg-slate-900 dark:even:bg-slate-800/60"
+                      >
+                        {row.map((cell, cellIdx) => {
+                          const isOutput = cellIdx === row.length - 1;
+                          return (
+                            <td
+                              key={cellIdx}
+                              className={`py-2 px-4 ${
+                                isOutput
+                                  ? 'font-extrabold text-[#182B49] dark:text-sky-300 bg-sky-50/70 dark:bg-sky-950/30'
+                                  : 'font-semibold text-slate-700 dark:text-slate-200'
+                              }`}
+                            >
+                              {cell}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+        {/* Searchable Full Pinout Table */}
+        {allPins.length > 0 && (
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#182B49] dark:text-white">
+                <Cpu className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <span>
+                  Searchable Pin Table ({filteredPins.length}/{allPins.length})
+                </span>
+              </div>
+              <input
+                type="text"
+                value={pinFilter}
+                onChange={(e) => setPinFilter(e.target.value)}
+                placeholder="Filter: I2C, SPI, ADC, TT, PWM, PA5..."
+                className="w-full sm:w-64 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#182B49] dark:focus:ring-sky-400"
               />
             </div>
 
-            <div className="lg:col-span-5 space-y-3">
-              {/* Selected Pin Card */}
-              <div className="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Selected Pin
-                  </span>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${activePinStyle.badge}`}>
-                    {activePinStyle.label}
-                  </span>
-                </div>
-                <div className="font-mono text-lg font-extrabold text-[#182B49] dark:text-white">
-                  Pin {activePin.num} — {activePin.name}
-                </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {activePin.desc}
-                </p>
-                <p className="text-[10px] text-slate-400 pt-1">
-                  Tap any pin on the chip diagram to inspect its exact role.
-                </p>
-              </div>
-
-              {/* Lab Notes */}
-              <div className="rounded-2xl bg-sky-50/70 dark:bg-sky-500/8 border border-sky-200 dark:border-sky-500/30 p-3.5 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-sky-800 dark:text-sky-300">
-                  <Info className="w-3.5 h-3.5" />
-                  <span>Bench Wiring Tips</span>
-                </div>
-                <ul className="text-[11px] text-sky-900/90 dark:text-sky-200/90 space-y-1 list-disc list-inside leading-relaxed">
-                  {activeIc.notes.map((n, i) => (
-                    <li key={i}>{n}</li>
+            <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="sticky top-0 bg-[#182B49] text-white dark:bg-slate-800">
+                  <tr>
+                    <th className="py-2 px-3 font-semibold">Pin</th>
+                    <th className="py-2 px-3 font-semibold">Label</th>
+                    <th className="py-2 px-3 font-semibold">Header / Bank</th>
+                    <th className="py-2 px-3 font-semibold">Functions & Notes</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                  {filteredPins.map((p, idx) => (
+                    <tr
+                      key={`${p.bankLabel}-${p.pin}-${p.name}-${idx}`}
+                      onClick={() => setSelectedPin(p)}
+                      className="cursor-pointer hover:bg-sky-50 dark:hover:bg-slate-800/70 transition"
+                    >
+                      <td className="py-2 px-3 font-mono font-bold text-[#182B49] dark:text-sky-300 whitespace-nowrap">
+                        {p.pin}
+                      </td>
+                      <td className="py-2 px-3 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                        {p.name}
+                      </td>
+                      <td className="py-2 px-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        {p.bankLabel}
+                      </td>
+                      <td className="py-2 px-3 text-slate-700 dark:text-slate-200">
+                        {p.role}
+                      </td>
+                    </tr>
                   ))}
-                </ul>
-              </div>
-
-              {/* Compact Truth Table if available */}
-              {activeIc.truthTable && (
-                <div className="rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 overflow-hidden">
-                  <div className="px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center gap-1.5 text-[11px] font-bold text-[#182B49] dark:text-slate-200">
-                    <Table className="w-3.5 h-3.5 text-amber-500" />
-                    <span>Function Table</span>
-                  </div>
-                  <table className="w-full text-[11px] font-mono text-center">
-                    <thead className="bg-slate-100/70 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400">
-                      <tr>
-                        {activeIc.truthTable.headers.map((h) => (
-                          <th key={h} className="px-2 py-1.5 font-bold">
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-[#182B49] dark:text-slate-200">
-                      {activeIc.truthTable.rows.map((row, idx) => (
-                        <tr key={idx}>
-                          {row.map((val, cIdx) => (
-                            <td key={cIdx} className="px-2 py-1">
-                              {val}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                  {filteredPins.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="py-6 text-center text-slate-500 dark:text-slate-400"
+                      >
+                        No pins match &ldquo;{pinFilter}&rdquo;.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
-
-          {/* Color Legend */}
-          <div className="flex flex-wrap gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
-            {Object.entries(PIN_TYPE_STYLES).map(([k, v]) => (
-              <span key={k} className="inline-flex items-center gap-1.5">
-                <span className={`w-2.5 h-2.5 rounded-xs ${v.dot}`} />
-                {v.label}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+        )}
+      </section>
     </div>
   );
 }

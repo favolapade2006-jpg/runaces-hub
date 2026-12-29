@@ -1,3 +1,5 @@
+import { MCU_CATALOG } from './mcuData';
+
 export const PIN_TYPE_STYLES = {
   vcc: {
     label: 'Power (VCC / V+)',
@@ -90,17 +92,17 @@ export const PIN_TYPE_STYLES = {
 };
 
 export const IC_CATEGORIES = [
-  { id: 'all', label: 'All (21)' },
+  { id: 'all', label: 'All (38)' },
   { id: 'gates', label: 'Logic Gates' },
   { id: 'seq', label: 'Counters, FF & Shift' },
   { id: 'analog', label: 'Timers & Op-Amps' },
   { id: 'power', label: 'Power, Drivers & BJT' },
-  { id: 'mcu', label: 'Microcontroller' },
+  { id: 'mcu', label: 'Microcontrollers' },
 ];
 
 const pin = (num, name, type, desc) => ({ num, name, type, desc });
 
-export const IC_CATALOG = [
+const LEGACY_IC_CATALOG = [
   {
     id: '74ls00',
     partNumber: '74LS00 / 74HC00',
@@ -846,6 +848,51 @@ export const IC_CATALOG = [
       pin(28, 'A5 (SCL)', 'analog', 'PC5 / ADC5 / Hardware I2C SCL'),
     ],
   },
+];
+
+const CATEGORY_MAP = {
+  gates: 'Logic Gates',
+  seq: 'Counters, FF & Shift',
+  analog: 'Timers & Op-Amps',
+  power: 'Power, Drivers & BJT',
+  mcu: 'Microcontrollers',
+};
+
+const PIN_TYPE_MAP = {
+  vcc: 'pwr',
+  gnd: 'gnd',
+  ctrl: 'ctrl',
+  analog: 'analog',
+  input: 'io',
+  output: 'io',
+  io: 'io',
+  nc: 'io',
+};
+
+function normalizeLegacyIc(ic) {
+  return {
+    ...ic,
+    name: `${ic.partNumber} — ${ic.title}`,
+    shortName: ic.partNumber.split(' / ')[0],
+    category: CATEGORY_MAP[ic.category] || ic.category,
+    family: ic.category === 'mcu' ? 'AVR / Arduino' : undefined,
+    package: ic.packageType,
+    packageLabel: ic.tabNote ? `${ic.packageName} • ${ic.tabNote}` : ic.packageName,
+    subtitle: ic.supply,
+    warnings: ic.gotcha ? [ic.gotcha] : [],
+    usageTip: Array.isArray(ic.notes) ? ic.notes.join(' ') : '',
+    pins: ic.pins.map((p) => ({
+      pin: p.num,
+      name: p.name,
+      type: PIN_TYPE_MAP[p.type] || 'io',
+      role: p.desc,
+    })),
+  };
+}
+
+export const IC_CATALOG = [
+  ...LEGACY_IC_CATALOG.map(normalizeLegacyIc),
+  ...MCU_CATALOG,
 ];
 
 export const GOTCHA_SUMMARY = [

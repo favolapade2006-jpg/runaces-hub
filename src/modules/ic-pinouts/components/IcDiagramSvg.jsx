@@ -1,374 +1,383 @@
-import { PIN_TYPE_STYLES } from '../data';
+import { useState } from 'react';
+import { Cpu, AlertTriangle, Layers } from 'lucide-react';
 
-function handleKeySelect(e, num, onSelect) {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    onSelect(num);
-  }
+const PIN_STYLES = {
+  pwr: {
+    pill: 'bg-red-100 text-red-900 border-red-300 dark:bg-red-950/70 dark:text-red-200 dark:border-red-700',
+    dot: '#DC2626',
+  },
+  gnd: {
+    pill: 'bg-slate-200 text-slate-900 border-slate-400 dark:bg-slate-700 dark:text-slate-100 dark:border-slate-500',
+    dot: '#475569',
+  },
+  comm: {
+    pill: 'bg-sky-100 text-sky-900 border-sky-300 dark:bg-sky-950/70 dark:text-sky-200 dark:border-sky-700',
+    dot: '#0284C7',
+  },
+  analog: {
+    pill: 'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-700',
+    dot: '#059669',
+  },
+  ctrl: {
+    pill: 'bg-violet-100 text-violet-900 border-violet-300 dark:bg-violet-950/70 dark:text-violet-200 dark:border-violet-700',
+    dot: '#7C3AED',
+  },
+  clk: {
+    pill: 'bg-teal-100 text-teal-900 border-teal-300 dark:bg-teal-950/70 dark:text-teal-200 dark:border-teal-700',
+    dot: '#0D9488',
+  },
+  warn: {
+    pill: 'bg-amber-100 text-amber-950 border-amber-400 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-600',
+    dot: '#D97706',
+  },
+  io: {
+    pill: 'bg-slate-50 text-slate-900 border-slate-300 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-600',
+    dot: '#182B49',
+  },
+};
+
+function PinLegend() {
+  const legend = [
+    ['pwr', 'Power'],
+    ['gnd', 'GND'],
+    ['comm', 'UART/SPI/I2C/USB'],
+    ['analog', 'ADC/DAC'],
+    ['ctrl', 'RST/SWD/BOOT'],
+    ['clk', 'Crystal/CLK'],
+    ['warn', 'Caution/3.3V-Only'],
+    ['io', 'GPIO/PWM'],
+  ];
+  return (
+    <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-200 dark:border-slate-700 text-[11px] font-medium">
+      {legend.map(([key, label]) => (
+        <span
+          key={key}
+          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+        >
+          <span
+            className="w-2.5 h-2.5 rounded-full shrink-0"
+            style={{ backgroundColor: PIN_STYLES[key].dot }}
+          />
+          {label}
+        </span>
+      ))}
+    </div>
+  );
 }
 
-export default function IcDiagramSvg({ ic, selectedPin, onSelectPin, isDark }) {
-  const palette = (type) => {
-    const st = PIN_TYPE_STYLES[type] || PIN_TYPE_STYLES.nc;
-    return isDark
-      ? { fill: st.fillDark, stroke: st.strokeDark, text: st.textDark }
-      : { fill: st.fillLight, stroke: st.strokeLight, text: st.textLight };
-  };
+export default function IcDiagramSvg({ ic, selectedPin, onSelectPin }) {
+  const [activeBankId, setActiveBankId] = useState(ic.banks?.[0]?.id || null);
 
-  /* --------------------------- TO-220 Regulator --------------------------- */
-  if (ic.packageType === 'TO-220') {
-    const xPositions = [110, 180, 250];
+  // Reset active bank cleanly if switching between HEADER_BANK MCUs
+  const currentBank =
+    ic.banks?.find((b) => b.id === activeBankId) || ic.banks?.[0] || null;
+
+  // 1. HEADER_BANK — for Nucleo-144 / STM32H753ZI high-pin-count boards
+  if (ic.package === 'HEADER_BANK' && ic.banks?.length) {
     return (
-      <svg
-        viewBox="0 0 360 285"
-        className="w-full max-w-[360px] mx-auto select-none"
-        role="img"
-        aria-label={`${ic.partNumber} front view pinout`}
-      >
-        {/* Metal mounting tab */}
-        <path
-          d="M 105 24 L 255 24 L 255 78 L 105 78 Z"
-          fill={isDark ? '#64748b' : '#cbd5e1'}
-          stroke={isDark ? '#94a3b8' : '#64748b'}
-          strokeWidth="2"
-        />
-        <circle
-          cx="180"
-          cy="48"
-          r="13"
-          fill={isDark ? '#0f172a' : '#f8fafc'}
-          stroke={isDark ? '#94a3b8' : '#64748b'}
-          strokeWidth="2"
-        />
-        {ic.tabNote && (
-          <text
-            x="180"
-            y="14"
-            textAnchor="middle"
-            fontSize="11"
-            fontWeight="700"
-            fill={ic.nonStandardPower ? (isDark ? '#fda4af' : '#be123c') : isDark ? '#cbd5e1' : '#334155'}
-          >
-            {ic.tabNote}
-          </text>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#182B49] dark:text-sky-200">
+            <Layers className="w-4 h-4" />
+            <span>{ic.topBadge || 'Connector Banks'}</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {ic.banks.map((bank) => {
+              const active = bank.id === currentBank.id;
+              return (
+                <button
+                  key={bank.id}
+                  type="button"
+                  onClick={() => setActiveBankId(bank.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition border ${
+                    active
+                      ? 'bg-[#182B49] text-white border-[#182B49] dark:bg-sky-500 dark:text-slate-950 dark:border-sky-400'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {bank.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <p className="text-xs text-slate-600 dark:text-slate-300">
+          {currentBank.description}
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {currentBank.pins.map((p) => {
+            const style = PIN_STYLES[p.type] || PIN_STYLES.io;
+            const isSelected =
+              selectedPin &&
+              selectedPin.pin === p.pin &&
+              selectedPin.name === p.name;
+            return (
+              <button
+                key={`${currentBank.id}-${p.pin}-${p.name}`}
+                type="button"
+                onClick={() => onSelectPin(p)}
+                className={`text-left flex items-center gap-3 px-3 py-2 rounded-lg border transition ${
+                  style.pill
+                } ${isSelected ? 'ring-2 ring-offset-1 ring-[#182B49] dark:ring-sky-400 dark:ring-offset-slate-900' : 'hover:brightness-95'}`}
+              >
+                <span className="font-mono text-xs font-bold min-w-[56px]">
+                  {p.pin}
+                </span>
+                <span className="font-mono text-xs font-extrabold text-[#182B49] dark:text-white min-w-[52px]">
+                  {p.name}
+                </span>
+                <span className="text-[11px] leading-snug opacity-90 truncate">
+                  {p.role}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <PinLegend />
+      </div>
+    );
+  }
+
+  // 2. SPECS_CARD — verified overview without guessing unverified LQFP-100/64 pin maps
+  if (ic.package === 'SPECS_CARD') {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-sm font-bold text-[#182B49] dark:text-sky-200">
+          <Cpu className="w-5 h-5" />
+          <span>Peripheral Architecture Summary ({ic.packageLabel})</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {ic.peripherals?.map((item) => (
+            <div
+              key={item.group}
+              className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700"
+            >
+              <div className="text-xs font-bold uppercase tracking-wide text-[#182B49] dark:text-sky-300">
+                {item.group}
+              </div>
+              <div className="mt-1 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                {item.detail}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-950 dark:text-amber-200">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            High-pin-count bare LQFP package ({ic.pinCount} pins). Pin numbers vary by package/PCB revision—confirm exact pin assignments in STM32CubeMX and the ST datasheet before laying out hardware.
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  // 3. BOARD — dual vertical silkscreen headers (Black Pill, Blue Pill, ESP32, Nano)
+  if (ic.package === 'BOARD') {
+    const left = ic.leftPins || [];
+    const right = ic.rightPins || [];
+    return (
+      <div className="space-y-3">
+        <div className="text-center">
+          <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-[#182B49] text-white dark:bg-sky-500 dark:text-slate-950">
+            {ic.topBadge || 'Top View (USB / Antenna ↑)'}
+          </span>
+        </div>
+
+        <div className="flex justify-center overflow-x-auto pb-1">
+          <div className="grid grid-cols-[minmax(115px,1fr)_minmax(76px,120px)_minmax(115px,1fr)] gap-1.5 items-stretch w-full max-w-[540px]">
+            {/* Left Header */}
+            <div className="flex flex-col gap-1">
+              {left.map((p) => {
+                const style = PIN_STYLES[p.type] || PIN_STYLES.io;
+                const active = selectedPin?.pin === p.pin && selectedPin?.name === p.name;
+                return (
+                  <button
+                    key={p.pin}
+                    type="button"
+                    onClick={() => onSelectPin(p)}
+                    title={p.role}
+                    className={`flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border text-xs font-mono transition ${
+                      style.pill
+                    } ${active ? 'ring-2 ring-[#182B49] dark:ring-sky-400 font-extrabold' : 'hover:brightness-95'}`}
+                  >
+                    <span className="text-[10px] opacity-70">{p.pin}</span>
+                    <span className="font-bold">{p.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Center PCB Body */}
+            <div className="rounded-lg bg-[#182B49] dark:bg-slate-950 border-2 border-slate-700 flex flex-col items-center justify-center px-2 py-4 text-center text-white select-none">
+              <Cpu className="w-6 h-6 text-sky-300 mb-2" />
+              <div className="font-mono text-xs font-bold leading-tight break-words">
+                {ic.shortName || ic.name}
+              </div>
+              <div className="mt-1.5 text-[10px] text-sky-200/80 font-mono">
+                {ic.pinCount} Pins
+              </div>
+              <div className="mt-2 px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-semibold">
+                {ic.specs?.logic || 'Logic'}
+              </div>
+            </div>
+
+            {/* Right Header */}
+            <div className="flex flex-col gap-1">
+              {right.map((p) => {
+                const style = PIN_STYLES[p.type] || PIN_STYLES.io;
+                const active = selectedPin?.pin === p.pin && selectedPin?.name === p.name;
+                return (
+                  <button
+                    key={p.pin}
+                    type="button"
+                    onClick={() => onSelectPin(p)}
+                    title={p.role}
+                    className={`flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border text-xs font-mono transition ${
+                      style.pill
+                    } ${active ? 'ring-2 ring-[#182B49] dark:ring-sky-400 font-extrabold' : 'hover:brightness-95'}`}
+                  >
+                    <span className="font-bold">{p.name}</span>
+                    <span className="text-[10px] opacity-70">{p.pin}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {ic.bottomBadge && (
+          <div className="text-center text-[11px] font-mono text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-md py-1 px-2">
+            {ic.bottomBadge}
+          </div>
         )}
 
-        {/* Black Epoxy Body */}
-        <rect
-          x="96"
-          y="78"
-          width="168"
-          height="92"
-          rx="6"
-          fill={isDark ? '#1e293b' : '#182B49'}
-          stroke={isDark ? '#475569' : '#0f172a'}
-          strokeWidth="2"
-        />
-        <text x="180" y="118" textAnchor="middle" fontSize="18" fontWeight="800" fill="#ffffff" fontFamily="monospace">
-          {ic.partNumber}
-        </text>
-        <text x="180" y="138" textAnchor="middle" fontSize="10" fontWeight="600" fill="#94a3b8">
-          Front View (Printed Side)
-        </text>
-
-        {/* 3 Leads */}
-        {ic.pins.map((p, idx) => {
-          const x = xPositions[idx];
-          const c = palette(p.type);
-          const active = selectedPin === p.num;
-          return (
-            <g
-              key={p.num}
-              role="button"
-              tabIndex={0}
-              onClick={() => onSelectPin(p.num)}
-              onKeyDown={(e) => handleKeySelect(e, p.num, onSelectPin)}
-              className="cursor-pointer focus:outline-none"
-            >
-              <rect
-                x={x - 6}
-                y="170"
-                width="12"
-                height="50"
-                rx="2"
-                fill={isDark ? '#94a3b8' : '#94a3b8'}
-              />
-              <rect
-                x={x - 32}
-                y="222"
-                width="64"
-                height="44"
-                rx="9"
-                fill={c.fill}
-                stroke={c.stroke}
-                strokeWidth={active ? '3' : '1.75'}
-              />
-              <text x={x} y="240" textAnchor="middle" fontSize="10" fontWeight="700" fill={c.text} fontFamily="monospace">
-                Pin {p.num}
-              </text>
-              <text x={x} y="256" textAnchor="middle" fontSize="12" fontWeight="800" fill={c.text} fontFamily="monospace">
-                {p.name}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+        <PinLegend />
+      </div>
     );
   }
 
-  /* ---------------------------- TO-92 Transistor -------------------------- */
-  if (ic.packageType === 'TO-92') {
-    const xPositions = [110, 180, 250];
+  // 4. TO-220 / TO-92 discrete transistor & regulator packages
+  if (ic.package === 'TO-220' || ic.package === 'TO-92') {
+    const pins = ic.pins || [];
     return (
-      <svg
-        viewBox="0 0 360 250"
-        className="w-full max-w-[360px] mx-auto select-none"
-        role="img"
-        aria-label={`${ic.partNumber} flat-face front view`}
-      >
-        <text x="180" y="20" textAnchor="middle" fontSize="11" fontWeight="700" fill={isDark ? '#94a3b8' : '#475569'}>
-          Flat Printed Side Facing You
-        </text>
-        <rect
-          x="108"
-          y="36"
-          width="144"
-          height="96"
-          rx="14"
-          fill={isDark ? '#1e293b' : '#182B49'}
-          stroke={isDark ? '#475569' : '#0f172a'}
-          strokeWidth="2"
-        />
-        <text x="180" y="80" textAnchor="middle" fontSize="19" fontWeight="800" fill="#ffffff" fontFamily="monospace">
-          {ic.partNumber}
-        </text>
-        <text x="180" y="102" textAnchor="middle" fontSize="10" fontWeight="600" fill="#94a3b8">
-          TO-92 Package (NPN)
-        </text>
-
-        {ic.pins.map((p, idx) => {
-          const x = xPositions[idx];
-          const c = palette(p.type);
-          const active = selectedPin === p.num;
-          return (
-            <g
-              key={p.num}
-              role="button"
-              tabIndex={0}
-              onClick={() => onSelectPin(p.num)}
-              onKeyDown={(e) => handleKeySelect(e, p.num, onSelectPin)}
-              className="cursor-pointer focus:outline-none"
-            >
-              <rect x={x - 5} y="132" width="10" height="52" rx="2" fill="#94a3b8" />
-              <rect
-                x={x - 30}
-                y="186"
-                width="60"
-                height="46"
-                rx="9"
-                fill={c.fill}
-                stroke={c.stroke}
-                strokeWidth={active ? '3' : '1.75'}
-              />
-              <text x={x} y="204" textAnchor="middle" fontSize="10" fontWeight="700" fill={c.text} fontFamily="monospace">
-                Pin {p.num}
-              </text>
-              <text x={x} y="222" textAnchor="middle" fontSize="14" fontWeight="800" fill={c.text} fontFamily="monospace">
-                {p.name}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+      <div className="flex flex-col items-center gap-3 py-4">
+        {ic.tabNote && ic.package === 'TO-220' && (
+          <div className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-950 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700">
+            {ic.tabNote}
+          </div>
+        )}
+        {ic.package === 'TO-92' && (
+          <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+            Flat Face (Front View)
+          </div>
+        )}
+        <div
+          className={`w-44 px-2 text-center flex items-center justify-center text-white font-mono font-bold text-sm ${
+            ic.package === 'TO-220'
+              ? 'h-24 rounded-md bg-slate-800 border-t-[10px] border-slate-400'
+              : 'h-20 rounded-t-full bg-slate-800 border border-slate-600'
+          }`}
+        >
+          {ic.shortName || ic.name}
+        </div>
+        <div className="flex gap-3">
+          {pins.map((p) => {
+            const style = PIN_STYLES[p.type] || PIN_STYLES.io;
+            const active = selectedPin?.pin === p.pin;
+            return (
+              <button
+                key={p.pin}
+                type="button"
+                onClick={() => onSelectPin(p)}
+                title={p.role}
+                className={`px-3 py-2 rounded-lg border font-mono text-xs transition ${style.pill} ${
+                  active ? 'ring-2 ring-[#182B49] dark:ring-sky-400' : 'hover:brightness-95'
+                }`}
+              >
+                <div className="font-bold">#{p.pin}</div>
+                <div>{p.name}</div>
+              </button>
+            );
+          })}
+        </div>
+        <PinLegend />
+      </div>
     );
   }
 
-  /* ------------------------ DIP-8 / 14 / 16 / 28 -------------------------- */
-  const pinCount = ic.pins.length;
-  const half = pinCount / 2;
-  const rowH = pinCount >= 24 ? 27 : 34;
-  const topPad = 42;
-  const bottomPad = 24;
-  const bodyW = pinCount >= 24 ? 132 : 122;
-  const viewW = 460;
-  const bodyX = (viewW - bodyW) / 2;
-  const bodyH = half * rowH + 22;
-  const viewH = topPad + bodyH + bottomPad;
-
-  const leftPins = ic.pins.slice(0, half);
-  const rightPins = ic.pins.slice(half).reverse();
+  // 5. DIP (8 to 40 pins) — counter-clockwise numbering (top notch, pin 1 top-left)
+  const pins = ic.pins || [];
+  const half = Math.ceil(pins.length / 2);
+  const leftDip = pins.slice(0, half);
+  const rightDip = [...pins.slice(half)].reverse();
 
   return (
-    <svg
-      viewBox={`0 0 ${viewW} ${viewH}`}
-      className="w-full max-w-[460px] mx-auto select-none"
-      role="img"
-      aria-label={`${ic.partNumber} ${ic.packageName} top-view pinout`}
-    >
-      <text
-        x={viewW / 2}
-        y="22"
-        textAnchor="middle"
-        fontSize="11"
-        fontWeight="700"
-        fill={isDark ? '#94a3b8' : '#475569'}
-      >
-        Top View · Notch / Dot = Pin 1
-      </text>
+    <div className="space-y-3">
+      <div className="flex justify-center overflow-x-auto pb-1">
+        <div className="grid grid-cols-[minmax(108px,1fr)_minmax(76px,112px)_minmax(108px,1fr)] gap-1.5 items-stretch w-full max-w-[520px]">
+          <div className="flex flex-col gap-1">
+            {leftDip.map((p) => {
+              const style = PIN_STYLES[p.type] || PIN_STYLES.io;
+              const active = selectedPin?.pin === p.pin;
+              return (
+                <button
+                  key={p.pin}
+                  type="button"
+                  onClick={() => onSelectPin(p)}
+                  title={p.role}
+                  className={`flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border text-xs font-mono transition ${
+                    style.pill
+                  } ${active ? 'ring-2 ring-[#182B49] dark:ring-sky-400 font-extrabold' : 'hover:brightness-95'}`}
+                >
+                  <span className="text-[10px] opacity-75">{p.pin}</span>
+                  <span className="font-bold">{p.name}</span>
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Chip Body */}
-      <rect
-        x={bodyX}
-        y={topPad}
-        width={bodyW}
-        height={bodyH}
-        rx="10"
-        fill={isDark ? '#1e293b' : '#182B49'}
-        stroke={isDark ? '#475569' : '#0f172a'}
-        strokeWidth="2"
-      />
-
-      {/* Orientation Notch */}
-      <path
-        d={`M ${viewW / 2 - 14} ${topPad} A 14 12 0 0 0 ${viewW / 2 + 14} ${topPad}`}
-        fill={isDark ? '#0f172a' : '#f8fafc'}
-        stroke={isDark ? '#475569' : '#0f172a'}
-        strokeWidth="1.5"
-      />
-
-      {/* Pin-1 indicator dot */}
-      <circle cx={bodyX + 16} cy={topPad + 16} r="4.5" fill={isDark ? '#22d3ee' : '#38bdf8'} />
-
-      {/* Center vertical label */}
-      <text
-        x={viewW / 2}
-        y={topPad + bodyH / 2}
-        textAnchor="middle"
-        dominantBaseline="middle"
-        fontSize={pinCount >= 24 ? '15' : pinCount <= 8 ? '13' : '14'}
-        fontWeight="800"
-        fill="#ffffff"
-        fontFamily="monospace"
-        transform={`rotate(-90 ${viewW / 2} ${topPad + bodyH / 2})`}
-      >
-        {ic.partNumber.split(' / ')[0]}
-      </text>
-
-      {/* Left Pins (1..half) */}
-      {leftPins.map((p, row) => {
-        const cy = topPad + 22 + row * rowH;
-        const c = palette(p.type);
-        const active = selectedPin === p.num;
-        return (
-          <g
-            key={p.num}
-            role="button"
-            tabIndex={0}
-            onClick={() => onSelectPin(p.num)}
-            onKeyDown={(e) => handleKeySelect(e, p.num, onSelectPin)}
-            className="cursor-pointer focus:outline-none"
-          >
-            <rect
-              x={bodyX - 18}
-              y={cy - 6}
-              width="18"
-              height="12"
-              rx="2"
-              fill={isDark ? '#64748b' : '#94a3b8'}
+          {/* DIP IC Body w/ Top Orientation Notch */}
+          <div className="relative rounded-md bg-slate-900 dark:bg-slate-950 border-2 border-slate-700 flex flex-col items-center justify-center px-2 py-4 text-center text-white select-none">
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-3 rounded-b-full bg-slate-200 dark:bg-slate-700 border-x border-b border-slate-400" />
+            <div
+              className="absolute top-3 left-2.5 w-2 h-2 rounded-full bg-sky-300"
+              title="Pin 1 marker"
             />
-            <text
-              x={bodyX + 8}
-              y={cy + 3.5}
-              fontSize="10"
-              fontWeight="700"
-              fill="#cbd5e1"
-              fontFamily="monospace"
-            >
-              {p.num}
-            </text>
-            <rect
-              x={14}
-              y={cy - (pinCount >= 24 ? 10 : 12)}
-              width={bodyX - 36}
-              height={pinCount >= 24 ? 20 : 24}
-              rx="6"
-              fill={c.fill}
-              stroke={c.stroke}
-              strokeWidth={active ? '2.75' : '1.3'}
-            />
-            <text
-              x={bodyX - 28}
-              y={cy + 4}
-              textAnchor="end"
-              fontSize={pinCount >= 24 ? '10' : '11'}
-              fontWeight="800"
-              fill={c.text}
-              fontFamily="monospace"
-            >
-              {p.name}
-            </text>
-          </g>
-        );
-      })}
+            <div className="font-mono text-xs font-bold leading-tight break-words">
+              {ic.shortName || ic.name}
+            </div>
+            <div className="mt-1 text-[10px] text-slate-300 font-mono">
+              DIP-{pins.length}
+            </div>
+          </div>
 
-      {/* Right Pins (count..half+1, drawn top-to-bottom) */}
-      {rightPins.map((p, row) => {
-        const cy = topPad + 22 + row * rowH;
-        const c = palette(p.type);
-        const active = selectedPin === p.num;
-        const rightEdge = bodyX + bodyW;
-        return (
-          <g
-            key={p.num}
-            role="button"
-            tabIndex={0}
-            onClick={() => onSelectPin(p.num)}
-            onKeyDown={(e) => handleKeySelect(e, p.num, onSelectPin)}
-            className="cursor-pointer focus:outline-none"
-          >
-            <rect
-              x={rightEdge}
-              y={cy - 6}
-              width="18"
-              height="12"
-              rx="2"
-              fill={isDark ? '#64748b' : '#94a3b8'}
-            />
-            <text
-              x={rightEdge - 8}
-              y={cy + 3.5}
-              textAnchor="end"
-              fontSize="10"
-              fontWeight="700"
-              fill="#cbd5e1"
-              fontFamily="monospace"
-            >
-              {p.num}
-            </text>
-            <rect
-              x={rightEdge + 22}
-              y={cy - (pinCount >= 24 ? 10 : 12)}
-              width={viewW - (rightEdge + 22) - 14}
-              height={pinCount >= 24 ? 20 : 24}
-              rx="6"
-              fill={c.fill}
-              stroke={c.stroke}
-              strokeWidth={active ? '2.75' : '1.3'}
-            />
-            <text
-              x={rightEdge + 28}
-              y={cy + 4}
-              textAnchor="start"
-              fontSize={pinCount >= 24 ? '10' : '11'}
-              fontWeight="800"
-              fill={c.text}
-              fontFamily="monospace"
-            >
-              {p.name}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+          <div className="flex flex-col gap-1">
+            {rightDip.map((p) => {
+              const style = PIN_STYLES[p.type] || PIN_STYLES.io;
+              const active = selectedPin?.pin === p.pin;
+              return (
+                <button
+                  key={p.pin}
+                  type="button"
+                  onClick={() => onSelectPin(p)}
+                  title={p.role}
+                  className={`flex items-center justify-between gap-2 px-2.5 py-1 rounded-md border text-xs font-mono transition ${
+                    style.pill
+                  } ${active ? 'ring-2 ring-[#182B49] dark:ring-sky-400 font-extrabold' : 'hover:brightness-95'}`}
+                >
+                  <span className="font-bold">{p.name}</span>
+                  <span className="text-[10px] opacity-75">{p.pin}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <PinLegend />
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Cpu, Layers, Wrench } from 'lucide-react';
+import { IC_CATALOG } from './data';
 import ExplorerTab from './components/ExplorerTab';
 import LabHelpersTab from './components/LabHelpersTab';
 
@@ -22,7 +23,7 @@ export default function IcPinouts() {
           Interactive IC Pinout & Lab Cheat-Sheet
         </h1>
         <p className="text-slate-600 dark:text-slate-400 text-sm mt-1">
-          Top-view and front-view SVG pinouts for 21 breadboard ICs, transistors, and regulators — with trap-pin warnings, 555 timing math, and LM317 heat checks.
+          Top-view and front-view diagrams for 38 lab ICs, transistors, regulators, and microcontrollers — with trap-pin warnings, 555 timing math, and LM317 heat checks.
         </p>
       </div>
 
@@ -48,7 +49,7 @@ export default function IcPinouts() {
         })}
       </div>
 
-      {activeTab === 'explorer' && <ExplorerTab />}
+      {activeTab === 'explorer' && <ExplorerTab catalog={IC_CATALOG} />}
       {activeTab === 'helpers' && <LabHelpersTab />}
     </div>
   );
