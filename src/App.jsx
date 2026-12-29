@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   Terminal,
   Tag,
+  Calendar,
   Sparkles,
   LayoutGrid,
   Rocket,
@@ -32,6 +33,7 @@ import IcPinouts from './modules/ic-pinouts';
 import LabMath from './modules/lab-math';
 import ErrorDecoder from './modules/error-decoder';
 import ComponentFinder from './modules/component-finder';
+import ClassesModule from './modules/classes';
 
 const THEME_STORAGE_KEY = 'compeng_theme_v1';
 
@@ -54,6 +56,7 @@ const MODULE_COMPONENTS = {
   'lab-math': LabMath,
   'error-decoder': ErrorDecoder,
   'component-finder': ComponentFinder,
+  classes: ClassesModule,
 };
 
 const ICON_MAP = {
@@ -64,6 +67,7 @@ const ICON_MAP = {
   cpu: Cpu,
   terminal: Terminal,
   tag: Tag,
+  calendar: Calendar,
 };
 
 const ACCENT_STYLES = {

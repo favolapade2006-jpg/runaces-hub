@@ -110,4 +110,17 @@ export const modules = [
     badge: 'New',
     highlights: ['Drop-In Swaps', 'Price Guide'],
   },
+  {
+  id: 'classes',
+  title: 'Classes, Timetable & Lecturers',
+  shortTitle: 'Classes',
+  category: 'Academics & Grades',
+  description:
+    'Level-filtered lecture and lab timetable with venues, lecturers, and CA/Exam split info.',
+  status: 'live',
+  icon: 'calendar',
+  accent: 'blue',
+  badge: 'New',
+  highlights: ['100L–500L', 'Venues', 'Lecturers'],
+},
 ];
